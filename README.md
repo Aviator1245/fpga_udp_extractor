@@ -3,7 +3,7 @@
 A hardware UDP payload extractor written in Verilog, running on a Zynq-7020 (PYNQ-Z1).
 `udp_extract` takes raw Ethernet frames as an AXI-Stream, validates the Ethernet/IPv4/UDP headers on the fly,
 and outputs only the UDP payload. Headers, padding and non-UDP traffic are dropped in hardware.
-It is the first stage of a larger FPGA packet-processing engine (see the roadmap).
+It is the first stage of a larger FPGA packet-processing engine.
 
 Verified in simulation (cocotb + Scapy, random backpressure) and on real hardware with live network traffic:
 
@@ -18,6 +18,9 @@ in 60 bytes, out 8 bytes, payload match: True, out: b'packet 1'
 The PYNQ-Z1's Ethernet port is wired to the ARM processing system (PS), so packets enter through Linux
 and are handed to the programmable logic (PL) with an AXI DMA:
 
+<p align="center">
+  <img src="docs/sys_architecture.png" alt="Data path: sender → PS Ethernet MAC → Linux → DDR → AXI DMA → udp_extract → AXI DMA → DDR → Linux" width="800">
+</p>
 
 - **Control path:** CPU → `M_AXI_GP0` → AXI SmartConnect → DMA registers (AXI-Lite, base `0x4040_0000`)
 - **Data path:** DMA ↔ AXI Interconnect ↔ `S_AXI_HP0` ↔ DDR
@@ -62,6 +65,7 @@ sim/        cocotb testbench + Makefile
 vivado/     block design exported as Tcl (eth_dma_bd.tcl)
 board/      Python scripts that run on the PYNQ
 bitstream/  prebuilt eth_dma.bit + eth_dma.hwh
+docs/       diagrams
 ```
 
 ## Simulation
@@ -128,4 +132,5 @@ python3 -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); [
 Other scripts:
 - `loopback_test.py`: pushes 64 known bytes through the DMA path
 - `dump_frame.py`: prints a captured frame one byte per line with the name of each field
+
 
